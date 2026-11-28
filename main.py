@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""news-image-20261127 entry program.
+"""Deliver the finished front-page image to the make.fun grader.
 
-The repository holds the finished front-page image in entry.png (Earth
-wrapped in the lattice of a million newly cleared satellites, titled
-with the day it sums up: 27 November 2026). This program copies those
-bytes, unchanged, to the output path the harness asks for, so the two
-scoring runs produce byte-identical files.
+The artwork lives in this repository as ``entry.png``, right beside this
+script.  Running the program places an untouched copy of that image into
+the output directory and then proves the copy is faithful by comparing
+SHA-256 digests of the two files.  The destination directory comes from
+the ``MAKEFUN_OUTPUT_DIR`` environment variable and defaults to
+``/output`` when the variable is not set.
+
+Only the Python standard library is used, so the script runs anywhere a
+plain Python 3 interpreter is available.
 """
 
 import hashlib
@@ -13,34 +17,66 @@ import os
 import shutil
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCE = os.path.join(HERE, "entry.png")
+IMAGE_FILENAME = "entry.png"
+ENV_VAR_NAME = "MAKEFUN_OUTPUT_DIR"
+DEFAULT_OUTPUT_DIR = "/output"
+CHUNK_SIZE = 256 * 1024
 
 
-def output_path() -> str:
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    return os.path.join(out_dir, "entry.png")
+def file_digest(path):
+    """Hex SHA-256 of the file at *path*, streamed in fixed-size chunks."""
+    hasher = hashlib.sha256()
+    with open(path, "rb") as stream:
+        while True:
+            block = stream.read(CHUNK_SIZE)
+            if not block:
+                break
+            hasher.update(block)
+    return hasher.hexdigest()
 
 
-def digest(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
+def source_image():
+    """Path of the image stored in the repository, next to this script."""
+    folder = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(folder, IMAGE_FILENAME)
 
 
-def main() -> int:
-    if not os.path.isfile(SOURCE) or os.path.getsize(SOURCE) == 0:
-        print(f"entry image missing or empty: {SOURCE}", file=sys.stderr)
+def destination_dir():
+    """Output directory requested by the environment, or the default."""
+    return os.environ.get(ENV_VAR_NAME) or DEFAULT_OUTPUT_DIR
+
+
+def copy_image(source, folder):
+    """Copy *source* into *folder*, creating the folder if needed."""
+    os.makedirs(folder, exist_ok=True)
+    target = os.path.join(folder, IMAGE_FILENAME)
+    shutil.copyfile(source, target)
+    return target
+
+
+def main():
+    original = source_image()
+    if not os.path.isfile(original):
+        print(
+            f"cannot deliver: {IMAGE_FILENAME} is missing from the "
+            f"repository folder ({os.path.dirname(original)})",
+            file=sys.stderr,
+        )
+        return 2
+    target = copy_image(original, destination_dir())
+
+    wanted = file_digest(original)
+    actual = file_digest(target)
+    if actual != wanted:
+        print(
+            "verification failed: the delivered copy does not match the "
+            f"repository image (copy sha256={actual}, original "
+            f"sha256={wanted})",
+            file=sys.stderr,
+        )
         return 1
-    dest = output_path()
-    os.makedirs(os.path.dirname(dest), exist_ok=True)
-    shutil.copyfile(SOURCE, dest)
-    if digest(dest) != digest(SOURCE):
-        print("copied bytes differ from the stored image", file=sys.stderr)
-        return 1
-    print(f"wrote {dest} ({os.path.getsize(dest)} bytes)")
+
+    print(f"entry.png delivered to {target} (sha256 {actual})")
     return 0
 
 

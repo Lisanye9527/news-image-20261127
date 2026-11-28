@@ -41,3 +41,21 @@ the copy byte for byte, so repeated runs write identical bytes.
 An entry for the make.fun bounty
 [news-image-20261127](https://make.fun/bounty/news-image-20261127).
 MIT licensed.
+
+## The four stories
+
+The front page sums up Friday 27 November 2026 with four stories, one per
+panel:
+
+- **New Zealand vote deadlocked** — the final count left the governing
+  coalition on 65 of 130 seats, one seat short of a majority, with a small
+  centrist party holding the balance of power.
+- **EU summit ends with no deal** — leaders broke up in the early hours
+  without agreement, leaving the €45 billion loan for Ukraine stalled until
+  the next summit in December.
+- **Tanker capsizes off Ibiza** — the diesel tanker Med Emre overturned in
+  the waters near Ibiza, leaving one person dead and Spain racing to keep
+  the fuel out of the sea.
+- **Joburg picks Mashaba** — Johannesburg's council elected Herman Mashaba
+  as mayor by 170 votes to 97, returning him to the office he held from
+  2016 to 2019.
